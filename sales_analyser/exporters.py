@@ -6,7 +6,6 @@ from decimal import Decimal
 import json
 import os
 from pathlib import Path
-import tempfile
 from typing import IO
 
 from sales_analyser.models import InputError, ProductSummary
@@ -17,16 +16,12 @@ def _format_money(amount: Decimal) -> str:
 
 
 def _atomic_write(file_path: Path, write_fn: Callable[[IO[str]], None], newline: str) -> None:
+    # A plain open() keeps normal permissions; tempfile would make the export private (0600).
+    candidate = file_path.with_name(f".{file_path.name}.{os.getpid()}.tmp")
     tmp_path: Path | None = None
     try:
-        with tempfile.NamedTemporaryFile(
-            mode="w",
-            encoding="utf-8",
-            newline=newline,
-            dir=file_path.parent,
-            delete=False,
-        ) as handle:
-            tmp_path = Path(handle.name)
+        with open(candidate, "x", encoding="utf-8", newline=newline) as handle:
+            tmp_path = candidate
             write_fn(handle)
         os.replace(tmp_path, file_path)
     except OSError as exc:
