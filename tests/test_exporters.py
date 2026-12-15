@@ -2,6 +2,7 @@
 
 from decimal import Decimal
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -62,6 +63,16 @@ class TestExporters(unittest.TestCase):
         )
         self.assertIsInstance(payload["total_quantity"], int)
         self.assertIsInstance(payload["total_revenue"], str)
+
+    @unittest.skipIf(os.name == "nt", "POSIX file permissions")
+    def test_exported_files_use_normal_permissions(self) -> None:
+        summaries = [ProductSummary(product="Pen", quantity=1, revenue=Decimal("1.20"))]
+        with tempfile.TemporaryDirectory() as tmp:
+            normal = Path(tmp) / "normal.txt"
+            normal.write_text("x", encoding="utf-8")
+            out_csv = Path(tmp) / "out.csv"
+            export_csv(summaries, out_csv)
+            self.assertEqual(out_csv.stat().st_mode, normal.stat().st_mode)
 
     def test_unwritable_paths_raise_input_error(self) -> None:
         summaries = [ProductSummary(product="Pen", quantity=1, revenue=Decimal("1.20"))]
