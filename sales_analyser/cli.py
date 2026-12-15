@@ -128,10 +128,15 @@ def _load_records(
                     )
                 )
 
-    if not sales:
-        raise InputError("No valid records found")
-
     return sales, rejections
+
+
+def _print_rejections(rejections: Sequence[Rejection]) -> None:
+    for rejection in rejections:
+        print(
+            f"{rejection.filename}: record {rejection.record_number}: {rejection.reason}",
+            file=sys.stderr,
+        )
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -147,6 +152,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         _validate_output_paths(args.inputs, args.out_csv, args.out_json)
         sales, rejections = _load_records(args.inputs)
+        if not sales:
+            _print_rejections(rejections)
+            raise InputError("No valid records found")
         summaries = summarise(sales)
         total_quantity, total_revenue = calculate_totals(summaries)
         _write_exports(
@@ -161,11 +169,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"Error: {message}", file=sys.stderr)
         return 2
 
-    for rejection in rejections:
-        print(
-            f"{rejection.filename}: record {rejection.record_number}: {rejection.reason}",
-            file=sys.stderr,
-        )
+    _print_rejections(rejections)
 
     for item in summaries:
         print(f"{item.product} {item.quantity} / {item.revenue:.2f}", file=sys.stdout)
