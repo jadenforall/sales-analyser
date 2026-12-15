@@ -71,5 +71,5 @@ No graphical or web interface, database, currencies, taxes, discounts, dates, ch
 - **`stdout` format**: One line per product formatted as `Notebook 5 / 12.50`, and a final line formatted as `Total 15 / 24.50`.
 - **`stderr` rejection format**: `<filename>: record <n>: <reason>` (for example, `mixed.csv: record 2: ...`), using the input file basename.
 - **CSV blank lines and incomplete rows**: Skip completely blank CSV lines; reject rows with missing column values as invalid records.
-- **Exports and error handling**: Write export files on exit codes `0` and `1`, never on `2`. An unwritable export path prints a one-line error on stderr without a traceback and exits with code `2`.
+- **Exports and error handling**: Write export files on exit codes `0` and `1`, never on `2`. An unwritable export path prints a one-line error on stderr without a traceback and exits with code `2`. An export path must not be the same file as any input, and `--out-csv` and `--out-json` must not be the same file; both give a one-line error, exit `2`, and leave no files changed. If any export fails, no new output file is left and existing files keep their content.
 - **CLI entry point**: `main(argv)` always returns an `int`. Do not add a `--version` flag.
