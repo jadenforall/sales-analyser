@@ -150,6 +150,72 @@ class TestCli(unittest.TestCase):
             self.assertEqual(len(err.splitlines()), 1)
             self.assertNotIn("Traceback", err)
 
+    def test_partial_export_failure_leaves_no_new_file_and_keeps_existing(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            new_csv = Path(tmp) / "new_out.csv"
+            bad_json = Path(tmp) / "missing_dir" / "out.json"
+            code, out, err = _run_main(
+                [
+                    str(ACCEPTANCE_DIR / "sales.csv"),
+                    "--out-csv",
+                    str(new_csv),
+                    "--out-json",
+                    str(bad_json),
+                ]
+            )
+            self.assertEqual(code, 2)
+            self.assertEqual(out, "")
+            self.assertEqual(len(err.splitlines()), 1)
+            self.assertFalse(new_csv.exists())
+
+            existing_csv = Path(tmp) / "existing.csv"
+            existing_csv.write_text("original-content\n", encoding="utf-8")
+            code2, out2, err2 = _run_main(
+                [
+                    str(ACCEPTANCE_DIR / "sales.csv"),
+                    "--out-csv",
+                    str(existing_csv),
+                    "--out-json",
+                    str(bad_json),
+                ]
+            )
+            self.assertEqual(code2, 2)
+            self.assertEqual(out2, "")
+            self.assertEqual(len(err2.splitlines()), 1)
+            self.assertEqual(
+                existing_csv.read_text(encoding="utf-8"),
+                "original-content\n",
+            )
+
+    def test_export_cannot_overwrite_input_or_collide_with_other_export(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            sales_copy = Path(tmp) / "sales.csv"
+            original = (ACCEPTANCE_DIR / "sales.csv").read_text(encoding="utf-8")
+            sales_copy.write_text(original, encoding="utf-8")
+
+            code, out, err = _run_main(
+                [str(sales_copy), "--out-csv", str(sales_copy)]
+            )
+            self.assertEqual(code, 2)
+            self.assertEqual(out, "")
+            self.assertEqual(len(err.splitlines()), 1)
+            self.assertEqual(sales_copy.read_text(encoding="utf-8"), original)
+
+            same_out = Path(tmp) / "same_out.txt"
+            code2, out2, err2 = _run_main(
+                [
+                    str(sales_copy),
+                    "--out-csv",
+                    str(same_out),
+                    "--out-json",
+                    str(same_out),
+                ]
+            )
+            self.assertEqual(code2, 2)
+            self.assertEqual(out2, "")
+            self.assertEqual(len(err2.splitlines()), 1)
+            self.assertFalse(same_out.exists())
+
     def test_main_always_returns_int_and_no_version_flag(self) -> None:
         for argv in ([], ["--unknown"], ["--version"]):
             with self.subTest(argv=argv):
