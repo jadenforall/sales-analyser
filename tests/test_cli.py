@@ -139,6 +139,24 @@ class TestCli(unittest.TestCase):
             self.assertEqual(len(err.splitlines()), 1)
             self.assertFalse(out_csv.exists())
 
+    def test_all_rejected_reports_every_reason_before_the_error(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            bad_csv = Path(tmp) / "bad.csv"
+            bad_csv.write_text(
+                "product,quantity,unit_price\nPen,-1,1.20\n,2,3.00\n", encoding="utf-8"
+            )
+            code, out, err = _run_main([str(bad_csv)])
+        self.assertEqual(code, 2)
+        self.assertEqual(out, "")
+        self.assertEqual(
+            err.splitlines(),
+            [
+                "bad.csv: record 1: quantity must be greater than 0",
+                "bad.csv: record 2: product cannot be empty",
+                "Error: No valid records found",
+            ],
+        )
+
     def test_unwritable_export_path_returns_exit_2_with_one_line_error(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             bad_out = Path(tmp) / "missing_dir" / "out.csv"
