@@ -62,3 +62,14 @@ None. The application reads inputs and writes exports; it keeps no state between
 ## Scope exclusions
 
 No graphical or web interface, database, currencies, taxes, discounts, dates, charts, Excel files or stock management.
+
+## Clarifications
+
+- **JSON `NaN` / `Infinity`**: Reject the affected record rather than treating the whole JSON file as malformed.
+- **`quantity` format**: Whole numbers written without decimals only (`5.0` is invalid in both CSV and JSON).
+- **`unit_price` decimal places**: Numbers written with more than 2 decimals (such as `1.200`) are invalid.
+- **`stdout` format**: One line per product formatted as `Notebook 5 / 12.50`, and a final line formatted as `Total 15 / 24.50`.
+- **`stderr` rejection format**: `<filename>: record <n>: <reason>` (for example, `mixed.csv: record 2: ...`), using the input file basename.
+- **CSV blank lines and incomplete rows**: Skip completely blank CSV lines; reject rows with missing column values as invalid records.
+- **Exports and error handling**: Write export files on exit codes `0` and `1`, never on `2`. An unwritable export path prints a one-line error on stderr without a traceback and exits with code `2`.
+- **CLI entry point**: `main(argv)` always returns an `int`. Do not add a `--version` flag.
