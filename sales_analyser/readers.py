@@ -73,7 +73,7 @@ def read_csv(path: str | Path) -> list[dict[str, Any]]:
     content = _read_text(file_path, encoding="utf-8-sig")
 
     try:
-        rows = list(csv.reader(io.StringIO(content, newline="")))
+        rows = list(csv.reader(io.StringIO(content, newline=""), strict=True))
     except csv.Error as exc:
         raise InputError(f"Malformed CSV file '{file_path}': {exc}") from exc
 
