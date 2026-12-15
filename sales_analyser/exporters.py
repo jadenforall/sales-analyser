@@ -1,10 +1,13 @@
 """CSV and JSON summary exporters for Sales Analyser."""
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 import csv
 from decimal import Decimal
 import json
+import os
 from pathlib import Path
+import tempfile
+from typing import IO
 
 from sales_analyser.models import InputError, ProductSummary
 
@@ -13,20 +16,39 @@ def _format_money(amount: Decimal) -> str:
     return f"{amount:.2f}"
 
 
+def _atomic_write(file_path: Path, write_fn: Callable[[IO[str]], None], newline: str) -> None:
+    tmp_path: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            newline=newline,
+            dir=file_path.parent,
+            delete=False,
+        ) as handle:
+            tmp_path = Path(handle.name)
+            write_fn(handle)
+        os.replace(tmp_path, file_path)
+    except OSError as exc:
+        if tmp_path is not None:
+            tmp_path.unlink(missing_ok=True)
+        detail = exc.strerror or str(exc)
+        raise InputError(f"Cannot write output file '{file_path}': {detail}") from exc
+
+
 def export_csv(summary: Sequence[ProductSummary], path: str | Path) -> None:
     """Write ordered product summaries to a UTF-8 CSV file."""
     file_path = Path(path)
-    try:
-        with file_path.open("w", encoding="utf-8", newline="") as handle:
-            writer = csv.writer(handle)
-            writer.writerow(["product", "quantity", "revenue"])
-            for item in summary:
-                writer.writerow(
-                    [item.product, item.quantity, _format_money(item.revenue)]
-                )
-    except OSError as exc:
-        detail = exc.strerror or str(exc)
-        raise InputError(f"Cannot write output file '{file_path}': {detail}") from exc
+
+    def _write(handle: IO[str]) -> None:
+        writer = csv.writer(handle)
+        writer.writerow(["product", "quantity", "revenue"])
+        for item in summary:
+            writer.writerow(
+                [item.product, item.quantity, _format_money(item.revenue)]
+            )
+
+    _atomic_write(file_path, _write, newline="")
 
 
 def export_json(
@@ -55,10 +77,8 @@ def export_json(
         "total_revenue": _format_money(total_revenue),
     }
 
-    try:
-        with file_path.open("w", encoding="utf-8", newline="\n") as handle:
-            json.dump(payload, handle, indent=2, ensure_ascii=False)
-            handle.write("\n")
-    except OSError as exc:
-        detail = exc.strerror or str(exc)
-        raise InputError(f"Cannot write output file '{file_path}': {detail}") from exc
+    def _write(handle: IO[str]) -> None:
+        json.dump(payload, handle, indent=2, ensure_ascii=False)
+        handle.write("\n")
+
+    _atomic_write(file_path, _write, newline="\n")

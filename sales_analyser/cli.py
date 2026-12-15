@@ -1,13 +1,15 @@
 """Command-line interface and orchestration for Sales Analyser."""
 
 import argparse
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
+from decimal import Decimal
+import os
 from pathlib import Path
 import sys
 
 from sales_analyser.analysis import calculate_totals, summarise
 from sales_analyser.exporters import export_csv, export_json
-from sales_analyser.models import InputError, Rejection, Sale
+from sales_analyser.models import InputError, ProductSummary, Rejection, Sale
 from sales_analyser.readers import get_reader
 from sales_analyser.validation import validate
 
@@ -34,6 +36,72 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Export summary to a JSON file",
     )
     return parser
+
+
+def _normalized_path(raw_path: str) -> Path:
+    return Path(os.path.normcase(str(Path(raw_path).resolve())))
+
+
+def _validate_output_paths(
+    input_paths: Sequence[str],
+    out_csv: str | None,
+    out_json: str | None,
+) -> None:
+    if out_csv is not None and out_json is not None:
+        if _normalized_path(out_csv) == _normalized_path(out_json):
+            raise InputError("CSV and JSON output paths must be different")
+
+    normalized_inputs = {_normalized_path(path) for path in input_paths}
+    for export_path in (out_csv, out_json):
+        if export_path is not None and _normalized_path(export_path) in normalized_inputs:
+            raise InputError(f"Output path cannot overwrite input file: {export_path}")
+
+
+def _write_exports(
+    summaries: list[ProductSummary],
+    total_quantity: int,
+    total_revenue: Decimal,
+    out_csv: str | None,
+    out_json: str | None,
+) -> None:
+    targets: list[tuple[Path, Callable[[], None]]] = []
+    if out_csv is not None:
+        targets.append((Path(out_csv), lambda: export_csv(summaries, out_csv)))
+    if out_json is not None:
+        targets.append(
+            (
+                Path(out_json),
+                lambda: export_json(
+                    summaries,
+                    out_json,
+                    total_quantity=total_quantity,
+                    total_revenue=total_revenue,
+                ),
+            )
+        )
+
+    backups: list[tuple[Path, bytes | None]] = []
+    for path, _ in targets:
+        try:
+            if path.is_dir():
+                raise InputError(f"Cannot write output file '{path}': path is a directory")
+            backups.append((path, path.read_bytes() if path.exists() else None))
+        except OSError as exc:
+            detail = exc.strerror or str(exc)
+            raise InputError(f"Cannot write output file '{path}': {detail}") from exc
+
+    written: list[tuple[Path, bytes | None]] = []
+    try:
+        for (path, write_fn), (_, original) in zip(targets, backups):
+            write_fn()
+            written.append((path, original))
+    except InputError:
+        for path, original in reversed(written):
+            if original is None:
+                path.unlink(missing_ok=True)
+            else:
+                path.write_bytes(original)
+        raise
 
 
 def _load_records(
@@ -77,19 +145,17 @@ def main(argv: Sequence[str] | None = None) -> int:
         return exc.code if isinstance(exc.code, int) else 2
 
     try:
+        _validate_output_paths(args.inputs, args.out_csv, args.out_json)
         sales, rejections = _load_records(args.inputs)
         summaries = summarise(sales)
         total_quantity, total_revenue = calculate_totals(summaries)
-
-        if args.out_csv:
-            export_csv(summaries, args.out_csv)
-        if args.out_json:
-            export_json(
-                summaries,
-                args.out_json,
-                total_quantity=total_quantity,
-                total_revenue=total_revenue,
-            )
+        _write_exports(
+            summaries,
+            total_quantity,
+            total_revenue,
+            args.out_csv,
+            args.out_json,
+        )
     except InputError as exc:
         message = " ".join(str(exc).splitlines())
         print(f"Error: {message}", file=sys.stderr)
