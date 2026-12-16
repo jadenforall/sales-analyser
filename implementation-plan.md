@@ -9,14 +9,14 @@ Version 1.0. Implements `requirements.md`.
 | `sales_analyser/models.py` | Plain data types and the fatal error type | `Sale`, `ProductSummary`, `Rejection`, `InputError` |
 | `sales_analyser/readers.py` | Turn a file into raw records | `read_csv(path)`, `read_json(path)`, `get_reader(path)`; each reader returns a list of raw records |
 | `sales_analyser/validation.py` | Turn one raw record into a `Sale` or a reason for rejection | `validate(raw)` |
-| `sales_analyser/analysis.py` | Group and calculate; no file access or printing | `summarise(sales)` returns ordered `ProductSummary` items |
+| `sales_analyser/analysis.py` | Group and calculate; no file access or printing | `summarise(sales)` returns ordered `ProductSummary` items; `calculate_totals(summaries)` returns `(total_quantity, total_revenue)` |
 | `sales_analyser/exporters.py` | Write a summary to CSV or JSON | `export_csv(summary, path)`, `export_json(summary, path)` |
 | `sales_analyser/cli.py` | Arguments, coordination, messages, exit codes | `main(argv) -> int` |
 | `sales_analyser/__main__.py` | Entry point | Calls `main` |
 
 Dependencies: `cli` uses the other modules. `readers`, `validation`, `analysis` and `exporters` depend only on `models`, not on each other. No third-party packages.
 
-CSV supplies text and JSON supplies typed values. Validation must handle both without accepting numeric strings from JSON (for example, the CSV reader converts numeric text before validation). JSON decimals must be parsed as `Decimal`, not `float`.
+CSV supplies text and JSON supplies typed values. Validation must handle both without accepting numeric strings from JSON (for example, the CSV reader converts valid integer/decimal numeric text—and skips blank CSV lines—before validation, leaving non-numeric text as `str` so `validate` rejects it). JSON decimals must be parsed as `Decimal`, not `float`, while JSON `NaN`/`Infinity` constants are passed to `validate` as record-level rejections rather than treated as malformed JSON. `quantity` values with decimals (such as `5.0`) and `unit_price` values written with more than 2 decimals (such as `1.200`) are rejected.
 
 ## Principles and patterns
 
@@ -50,14 +50,14 @@ Each feature branch starts from `develop` and is reviewed before merging.
 | 2 | `feature/readers` | CSV and JSON readers, selection by extension | R1, R2, R9 | Tests for valid, malformed, missing and unsupported files |
 | 3 | `feature/analysis` | Grouping, decimal totals, ordering | R4, R5, R6 | Tests for grouping, ties and 0.10 x 3 = 0.30 |
 | 4 | `feature/cli-export` | Exporters, CLI, messages, exit codes | R3, R6-R11 | Acceptance examples A1-A8 |
-| 5 | `feature/docker` | Dockerfile, .dockerignore, README | All | Build, run and test commands executed in Docker |
-| 6 | `release/1.0.0` | Version and final check; merge to `main` and `develop`; tag `v1.0.0` | All | Full tests and A1-A8 in Docker |
+| 5 | `feature/docker` | Dockerfile, .dockerignore, README | All | Author Dockerfile/README (Linux bash commands); verify build, run and test commands in Docker via GitHub Codespaces |
+| 6 | `release/1.0.0` | Version and final check; merge to `main` and `develop`; tag `v1.0.0` | All | Full local unit tests and user-verified A1-A8 in Docker |
 
 A later small requirement will be specified and developed in its own branch after v1.0.0.
 
 ## Docker
 
-- Base image `python:3.12-slim`; image name `sales-analyser`; entry point `python -m sales_analyser`.
+- Base image `python:3.12-slim`; image name `sales-analyser`; `WORKDIR /app`; `/data` created and writable; entry point `python -m sales_analyser`.
 - Source and tests are included so that tests can run in the image.
-- Run: `docker run --rm -v "${PWD}/acceptance:/data" sales-analyser /data/sales.csv`
-- Test: `docker run --rm --entrypoint python sales-analyser -m unittest discover -s tests -v`
+- Run (Linux bash): `docker run --rm -v "$(pwd)/acceptance:/data" sales-analyser /data/sales.csv`
+- Test (Linux bash): `docker run --rm --entrypoint python sales-analyser -m unittest discover -s tests -v`

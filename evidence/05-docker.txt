@@ -1,0 +1,139 @@
+
+$ git log --oneline -1
+2336524 feat(docker): add Dockerfile, .dockerignore, and README
+Exit: 0
+
+$ docker build -t sales-analyser .
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 290B done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/python:3.12-slim
+#2 ...
+
+#3 [auth] library/python:pull token for registry-1.docker.io
+#3 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/python:3.12-slim
+#2 DONE 1.2s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 239B done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 44.09kB done
+#5 DONE 0.1s
+
+#6 [1/6] FROM docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+#6 resolve docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 0.0s done
+#6 sha256:286d8c291daa64125703b22c3d009462bcae0b630eaa16ad5b934502c4917233 248B / 248B 0.1s done
+#6 sha256:30cf67d7101c07c55eef20970bc403fbde5f8600c2c4c38b4881a2da4fffb0b6 1.29MB / 1.29MB 0.2s done
+#6 sha256:e3e428093f5e80791498526d73a46eabf0e69575dc10897cf47aa99120e41712 0B / 12.12MB 0.2s
+#6 sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861 0B / 29.84MB 0.2s
+#6 sha256:e3e428093f5e80791498526d73a46eabf0e69575dc10897cf47aa99120e41712 10.49MB / 12.12MB 0.3s
+#6 sha256:e3e428093f5e80791498526d73a46eabf0e69575dc10897cf47aa99120e41712 12.12MB / 12.12MB 0.5s
+#6 sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861 17.83MB / 29.84MB 0.5s
+#6 sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861 29.84MB / 29.84MB 0.6s
+#6 sha256:e3e428093f5e80791498526d73a46eabf0e69575dc10897cf47aa99120e41712 12.12MB / 12.12MB 1.0s done
+#6 sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861 29.84MB / 29.84MB 1.0s done
+#6 extracting sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861
+#6 extracting sha256:40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861 0.8s done
+#6 DONE 1.9s
+
+#6 [1/6] FROM docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+#6 extracting sha256:30cf67d7101c07c55eef20970bc403fbde5f8600c2c4c38b4881a2da4fffb0b6 0.1s done
+#6 extracting sha256:e3e428093f5e80791498526d73a46eabf0e69575dc10897cf47aa99120e41712
+#6 extracting sha256:e3e428093f5e80791498526d73a46eabf0e69575dc10897cf47aa99120e41712 0.4s done
+#6 DONE 2.5s
+
+#6 [1/6] FROM docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+#6 extracting sha256:286d8c291daa64125703b22c3d009462bcae0b630eaa16ad5b934502c4917233 0.0s done
+#6 DONE 2.5s
+
+#7 [2/6] WORKDIR /app
+#7 DONE 2.1s
+
+#8 [3/6] RUN mkdir -p /data
+#8 DONE 0.3s
+
+#9 [4/6] COPY sales_analyser/ ./sales_analyser/
+#9 DONE 0.1s
+
+#10 [5/6] COPY tests/ ./tests/
+#10 DONE 0.1s
+
+#11 [6/6] COPY acceptance/ ./acceptance/
+#11 DONE 0.0s
+
+#12 exporting to image
+#12 exporting layers
+#12 exporting layers 0.2s done
+#12 exporting manifest sha256:f8b9af31406db999b7998cf79ebbd7465b6bf089ee015bb99bb4a85014befcff
+#12 exporting manifest sha256:f8b9af31406db999b7998cf79ebbd7465b6bf089ee015bb99bb4a85014befcff done
+#12 exporting config sha256:57ef396c29073b414ff6f34004ccf2c66f5e325dd3cb23dfec8b8d2a96a1a6a8 done
+#12 exporting attestation manifest sha256:737ec877db6da8aacfe8c23b296e05aa53dc88c7b002a441872fb7565207f411 0.0s done
+#12 exporting manifest list sha256:d9e1d5ed9f840697390ad7ef7bb8f7917734be72dcdd568d3ee7e5ca42281c6a done
+#12 naming to docker.io/library/sales-analyser:latest done
+#12 unpacking to docker.io/library/sales-analyser:latest
+#12 unpacking to docker.io/library/sales-analyser:latest 1.4s done
+#12 DONE 1.7s
+Exit: 0
+
+$ docker run --rm --entrypoint python sales-analyser -m unittest discover -s tests
+....................................
+----------------------------------------------------------------------
+Ran 36 tests in 0.268s
+
+OK
+Exit: 0
+
+$ docker run --rm -v /workspaces/sales-analyser/acceptance:/data:ro -v /tmp/out:/out sales-analyser /data/sales.csv
+Notebook 5 / 12.50
+Pen 10 / 12.00
+Total 15 / 24.50
+Exit: 0
+
+$ docker run --rm -v /workspaces/sales-analyser/acceptance:/data:ro -v /tmp/out:/out sales-analyser /data/sales.csv /data/sales.json --out-csv /out/a.csv --out-json /out/a.json
+Backpack 1 / 35.90
+Pen 15 / 18.00
+Notebook 5 / 12.50
+Total 21 / 66.40
+Exit: 0
+
+$ cat /tmp/out/a.csv /tmp/out/a.json
+cat: /tmp/out/a.csv: Permission denied
+cat: /tmp/out/a.json: Permission denied
+Exit: 1
+
+$ docker run --rm -v /workspaces/sales-analyser/acceptance:/data:ro -v /tmp/out:/out sales-analyser /data/mixed.csv
+mixed.csv: record 2: quantity must be greater than 0
+mixed.csv: record 3: product cannot be empty
+mixed.csv: record 4: quantity must be a whole number
+mixed.csv: record 5: unit_price must be a finite number
+Pen 4 / 4.80
+Total 4 / 4.80
+Exit: 1
+
+$ docker run --rm -v /workspaces/sales-analyser/acceptance:/data:ro -v /tmp/out:/out sales-analyser /data/broken.json
+Error: Malformed JSON file '/data/broken.json': Expecting property name enclosed in double quotes
+Exit: 2
+
+$ docker run --rm -v /workspaces/sales-analyser/acceptance:/data:ro -v /tmp/out:/out sales-analyser /data/notes.txt
+Error: Unsupported file format: /data/notes.txt
+Exit: 2
+
+$ docker run --rm -v /workspaces/sales-analyser/acceptance:/data:ro -v /tmp/out:/out sales-analyser /data/sales.csv /data/broken.json --out-csv /out/no.csv
+Error: Malformed JSON file '/data/broken.json': Expecting property name enclosed in double quotes
+Exit: 2
+
+$ ls /tmp/out
+a.csv
+a.json
+Exit: 0
+
+$ docker run --rm -v /workspaces/sales-analyser/acceptance:/data:ro -v /tmp/out:/out sales-analyser /data/missing_column.csv
+Error: Malformed CSV file '/data/missing_column.csv': missing required columns
+Exit: 2
