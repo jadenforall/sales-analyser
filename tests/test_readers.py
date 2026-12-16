@@ -65,6 +65,16 @@ class TestReadCsv(unittest.TestCase):
         self.assertTrue(records[2]["unit_price"].is_nan())
         self.assertNotIn("unit_price", records[3])
 
+    def test_huge_quantity_is_left_for_validation_to_reject(self) -> None:
+        digits = "9" * 5000
+        with tempfile.TemporaryDirectory() as tmp:
+            csv_path = Path(tmp) / "huge.csv"
+            csv_path.write_text(
+                f"product,quantity,unit_price\nPen,{digits},1.20\n", encoding="utf-8"
+            )
+            records = read_csv(csv_path)
+        self.assertEqual(records[0]["quantity"], digits)
+
     def test_missing_required_column_raises_input_error(self) -> None:
         with self.assertRaises(InputError):
             read_csv(ACCEPTANCE_DIR / "missing_column.csv")

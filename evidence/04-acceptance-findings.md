@@ -36,3 +36,25 @@ Running `python -m unittest discover -s tests -v` produced `Ran 36 tests ... FAI
 
 ### Later check after fix (`73d9921`)
 Ran `python -m unittest discover -s tests -v` after the final code edit: all 36 tests passed (`Ran 36 tests in 0.295s`, `OK`).
+
+---
+
+## Later findings (`feature/report-all-rejections`)
+
+Antigravity reached its weekly quota (`Individual quota reached`, reset in about 167 hours) before it could write this correction, so it was written with Claude (see `06-change-of-agent.md`). The original code under test was written by Antigravity.
+
+### Defect 3: Rejection reasons lost when every record is invalid
+- **Request**: R3, report each rejection on stderr with file name, record number and reason.
+- **Result**: a CSV with the records `Pen,-1,1.20` and `,2,3.00` printed only `Error: No valid records found` and exited `2`. Claude found this while reviewing the code; the student reproduced it on Windows.
+- **Cause**: `_load_records` raised the fatal error before `main` printed the rejections.
+- **Why the tests missed it**: `test_no_valid_records_overall_returns_exit_2` covered the fatal result but not the missing rejection messages.
+- **Correction**: print every rejection first, then the fatal error. Exit code `2` is unchanged.
+- **Check**: `test_all_rejected_reports_every_reason_before_the_error` failed before the correction and passes after it.
+
+### Defect 4: Crash with an extremely long quantity
+- **Request**: R3 and R9, reject invalid records and never show a traceback.
+- **Result**: a CSV quantity with 5000 digits ended with an uncaught `ValueError`. Claude found this by testing the code.
+- **Cause**: Python refuses to convert integers longer than 4300 digits, and `read_csv` did not handle that error.
+- **Correction**: the text is left unconverted, so validation rejects the record.
+- **Check**: `test_huge_quantity_is_left_for_validation_to_reject` failed before the correction and passes after it.
+- **Remaining limitation**: the same number in a JSON file makes the whole file malformed (clear error, exit `2`) instead of rejecting one record.

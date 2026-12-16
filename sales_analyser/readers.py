@@ -32,7 +32,10 @@ def _parse_csv_quantity(raw: str) -> int | str | None:
     if not text:
         return None
     if _INT_PATTERN.fullmatch(text):
-        return int(text)
+        try:
+            return int(text)
+        except ValueError:  # Python limits integer conversion to 4300 digits
+            return text
     return text
 
 
