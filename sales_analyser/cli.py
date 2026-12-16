@@ -14,6 +14,16 @@ from sales_analyser.readers import get_reader
 from sales_analyser.validation import validate
 
 
+def _positive_int(text: str) -> int:
+    try:
+        value = int(text)
+    except ValueError:
+        value = 0
+    if value < 1:
+        raise argparse.ArgumentTypeError("must be a whole number greater than 0")
+    return value
+
+
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="sales_analyser",
@@ -34,6 +44,12 @@ def _build_parser() -> argparse.ArgumentParser:
         "--out-json",
         metavar="FILE",
         help="Export summary to a JSON file",
+    )
+    parser.add_argument(
+        "--top",
+        type=_positive_int,
+        metavar="N",
+        help="Show and export only the first N products; totals include all products",
     )
     return parser
 
@@ -157,6 +173,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             raise InputError("No valid records found")
         summaries = summarise(sales)
         total_quantity, total_revenue = calculate_totals(summaries)
+        summaries = summaries[: args.top]
         _write_exports(
             summaries,
             total_quantity,
