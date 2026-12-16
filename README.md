@@ -20,6 +20,12 @@ python -m sales_analyser acceptance/sales.csv acceptance/sales.json \
   --out-json out/summary.json
 ```
 
+Show and export only the first N products (totals still include all of them):
+
+```bash
+python -m sales_analyser acceptance/sales.csv acceptance/sales.json --top 2
+```
+
 Run the test suite:
 
 ```bash

@@ -10,7 +10,7 @@ A small-shop owner or administrative assistant who has sales in CSV and JSON fil
 
 - Language: Python 3.12, standard library only.
 - Interface: command line.
-- Run: `python -m sales_analyser INPUT [INPUT ...] [--out-csv FILE] [--out-json FILE]`
+- Run: `python -m sales_analyser INPUT [INPUT ...] [--out-csv FILE] [--out-json FILE] [--top N]`
 - Test: `python -m unittest discover -s tests -v`
 
 ## Functional requirements
@@ -28,6 +28,7 @@ A small-shop owner or administrative assistant who has sales in CSV and JSON fil
 | R9 | Stop with a clear one-line error on stderr, without a traceback, for: missing or unreadable file, unsupported extension, malformed file, or no valid records at all. |
 | R10 | If any input file causes an R9 error, write no output files. |
 | R11 | Exit codes: `0` all records valid; `1` summary produced but some records rejected; `2` fatal error or wrong arguments. |
+| R12 | Added in 1.1.0. Optional `--top N` prints and exports only the first N products in the R6 order. Total quantity and revenue still include all products. If N is larger than the number of products, show all. N must be a whole number greater than 0; otherwise exit `2`. |
 
 ## Valid and invalid inputs
 
@@ -54,6 +55,8 @@ Input files are in `acceptance/`.
 | A6 | `notes.txt` | Unsupported format error. Exit 2 | R9, R11 |
 | A7 | `sales.csv broken.json` with `--out-csv` | Error, output file not created. Exit 2 | R10 |
 | A8 | `missing_column.csv` | Malformed file error. Exit 2 | R9 |
+| A9 | A2 with `--top 2` | Backpack 1 / 35.90, Pen 15 / 18.00. Total 21 / 66.40 (all products). Exit 0 | R12 |
+| A10 | `sales.csv --top 0` | Argument error. Exit 2 | R11, R12 |
 
 ## Persistence
 
