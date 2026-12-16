@@ -52,8 +52,10 @@ Each feature branch starts from `develop` and is reviewed before merging.
 | 4 | `feature/cli-export` | Exporters, CLI, messages, exit codes | R3, R6-R11 | Acceptance examples A1-A8 |
 | 5 | `feature/docker` | Dockerfile, .dockerignore, README | All | Author Dockerfile/README (Linux bash commands); verify build, run and test commands in Docker via GitHub Codespaces |
 | 6 | `release/1.0.0` | Version and final check; merge to `main` and `develop`; tag `v1.0.0` | All | Full local unit tests and user-verified A1-A8 in Docker |
+| 7 | `feature/top-n` | `--top N`: argument check in `cli`, list limited after totals are calculated | R12 | Unit tests, A9 and A10 |
+| 8 | `release/1.1.0` | Version, changelog; merge to `main` and `develop`; tag `v1.1.0` | All | Full tests, A1-A10 in Docker |
 
-A later small requirement will be specified and developed in its own branch after v1.0.0.
+Step 7 needs no new module or pattern: one argument and one list slice are enough.
 
 ## Docker
 
