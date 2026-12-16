@@ -234,6 +234,38 @@ class TestCli(unittest.TestCase):
             self.assertEqual(len(err2.splitlines()), 1)
             self.assertFalse(same_out.exists())
 
+    def test_top_limits_output_and_exports_but_not_totals(self) -> None:
+        inputs = [str(ACCEPTANCE_DIR / "sales.csv"), str(ACCEPTANCE_DIR / "sales.json")]
+        with tempfile.TemporaryDirectory() as tmp:
+            out_csv = Path(tmp) / "out.csv"
+            out_json = Path(tmp) / "out.json"
+            code, out, err = _run_main(
+                [*inputs, "--top", "2", "--out-csv", str(out_csv), "--out-json", str(out_json)]
+            )
+            csv_lines = out_csv.read_text(encoding="utf-8").splitlines()
+            payload = json.loads(out_json.read_text(encoding="utf-8"))
+        self.assertEqual((code, err), (0, ""))
+        self.assertEqual(
+            out.splitlines(), ["Backpack 1 / 35.90", "Pen 15 / 18.00", "Total 21 / 66.40"]
+        )
+        self.assertEqual(
+            csv_lines, ["product,quantity,revenue", "Backpack,1,35.90", "Pen,15,18.00"]
+        )
+        self.assertEqual([item["product"] for item in payload["products"]], ["Backpack", "Pen"])
+        self.assertEqual((payload["total_quantity"], payload["total_revenue"]), (21, "66.40"))
+
+    def test_top_larger_than_product_count_shows_all(self) -> None:
+        code, out, _ = _run_main([str(ACCEPTANCE_DIR / "sales.csv"), "--top", "99"])
+        self.assertEqual(code, 0)
+        self.assertEqual(len(out.splitlines()), 3)
+
+    def test_invalid_top_returns_exit_2(self) -> None:
+        for value in ("0", "-1", "1.5", "two", ""):
+            with self.subTest(value=value):
+                code, out, err = _run_main([str(ACCEPTANCE_DIR / "sales.csv"), f"--top={value}"])
+                self.assertEqual((code, out), (2, ""))
+                self.assertIn("whole number greater than 0", err)
+
     def test_main_always_returns_int_and_no_version_flag(self) -> None:
         for argv in ([], ["--unknown"], ["--version"]):
             with self.subTest(argv=argv):
